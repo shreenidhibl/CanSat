@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CanSat Mission Control System</title>
+    <!-- Google Fonts: Inter and Orbitron -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@400;600;800;900&display=swap"
+        rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="gcs-container">
+        <!-- Section 1: Mission Control Top Bar -->
+        <header class="gcs-header">
+            <div class="header-logo">
+                <i class="fa-solid fa-satellite-dish pulse-icon"></i>
+                <div class="logo-text">
+                    <h1>CANSAT MISSION CONTROL</h1>
+                    <span class="sub-logo">AEROSPACE GROUND STATION</span>
+                </div>
+            </div>
+            <div class="header-status">
+                <span class="status-label">SYSTEM STATUS:</span>
+                <span id="system-status-indicator" class="status-indicator idle">IDLE</span>
+            </div>
+            <div class="header-controls">
+                <button id="btn-start" class="btn btn-success" title="Start Telemetry Streaming">
+                    <i class="fa-solid fa-play"></i> START TELEMETRY
+                </button>
+                <button id="btn-stop" class="btn btn-danger" title="Stop Telemetry Streaming" disabled>
+                    <i class="fa-solid fa-stop"></i> STOP TELEMETRY
+                </button>
+                <button id="btn-sync" class="btn btn-accent" title="Sync Time with Local System">
+                    <i class="fa-solid fa-clock-rotate-left"></i> SYNC TIME
+                </button>
+                <button id="btn-export-csv" class="btn btn-outline" title="Export Logged Data to CSV">
+                    <i class="fa-solid fa-file-csv"></i> EXPORT CSV
+                </button>
+                <button id="btn-export-img" class="btn btn-outline" title="Download Telemetry Chart Screenshots">
+                    <i class="fa-solid fa-file-image"></i> EXPORT GRAPH IMAGES
+                </button>
+                <button id="btn-reset" class="btn btn-warning-outline" title="Reset All Mission Progress">
+                    <i class="fa-solid fa-arrow-rotate-right"></i> RESET MISSION
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Grid -->
+        <main class="gcs-grid">
+            <!-- Left Column: Telemetry, Error, Command, Attitude -->
+            <div class="gcs-column-left">
+                <!-- Section 2: Real-Time Telemetry Dashboard -->
+                <section class="gcs-card telemetry-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-gauge-high"></i> TELEMETRY READINGS</h2>
+                        <span class="card-subtitle">LIVE SENSOR TELEMETRY</span>
+                    </div>
+                    <div class="card-content">
+                        <!-- Mission Info Group -->
+                        <div class="telemetry-group">
+                            <h3>MISSION INFORMATION</h3>
+                            <div class="grid-2col">
+                                <div class="telemetry-item">
+                                    <div class="item-label">PACKET COUNT</div>
+                                    <div class="item-value digital-font text-accent" id="val-packet-count">00000</div>
+                                </div>
+                                <div class="telemetry-item">
+                                    <div class="item-label">MISSION ELAPSED TIME</div>
+                                    <div class="item-value digital-font text-white" id="val-met">00:00:00</div>
+                                </div>
+                            </div>
+                            <div class="telemetry-item full-width-item">
+                                <div class="item-label">MISSION STATE</div>
+                                <div class="item-value text-accent" id="val-mission-state">PRE-LAUNCH</div>
+                            </div>
+                        </div>
+
+                        <!-- Environmental Sensors Group -->
+                        <div class="telemetry-group">
+                            <h3>ENVIRONMENTAL SENSORS</h3>
+                            <div class="grid-2col">
+                                <div class="telemetry-item">
+                                    <div class="item-label">ALTITUDE</div>
+                                    <div class="item-value digital-font" id="val-altitude">0.0 <span
+                                            class="unit">m</span></div>
+                                </div>
+                                <div class="telemetry-item">
+                                    <div class="item-label">DESCENT RATE</div>
+                                    <div class="item-value digital-font" id="val-descent-rate">0.0 <span
+                                            class="unit">m/s</span></div>
+                                </div>
+                                <div class="telemetry-item">
+                                    <div class="item-label">TEMPERATURE</div>
+                                    <div class="item-value digital-font" id="val-temp">0.0 <span class="unit">°C</span>
+                                    </div>
+                                </div>
+                                <div class="telemetry-item">
+                                    <div class="item-label">PRESSURE</div>
+                                    <div class="item-value digital-font" id="val-pressure">0.0 <span
+                                            class="unit">hPa</span></div>
+                                </div>
+                                <div class="telemetry-item">
+                                    <div class="item-label">HUMIDITY</div>
+                                    <div class="item-value digital-font" id="val-humidity">0.0 <span
+                                            class="unit">%</span></div>
+                                </div>
+                                <div class="telemetry-item">
+                                    <div class="item-label">BATTERY VOLTAGE</div>
+                                    <div class="item-value digital-font" id="val-battery">0.00 <span
+                                            class="unit">V</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- GPS Info Group -->
+                        <div class="telemetry-group">
+                            <h3>GEOLOCATION & TELEMETRY LINK</h3>
+                            <div class="grid-2col">
+                                <div class="telemetry-item">
+                                    <div class="item-label">LATITUDE</div>
+                                    <div class="item-value digital-font text-white" id="val-lat">0.000000°</div>
+                                </div>
+                                <div class="telemetry-item">
+                                    <div class="item-label">LONGITUDE</div>
+                                    <div class="item-value digital-font text-white" id="val-lng">0.000000°</div>
+                                </div>
+                            </div>
+                            <div class="telemetry-item full-width-item">
+                                <div class="item-label">SATELLITE SIGNAL</div>
+                                <div class="signal-strength-container">
+                                    <div class="signal-bars" id="signal-bars">
+                                        <div class="bar bar-1"></div>
+                                        <div class="bar bar-2"></div>
+                                        <div class="bar bar-3"></div>
+                                        <div class="bar bar-4"></div>
+                                        <div class="bar bar-5"></div>
+                                    </div>
+                                    <span class="digital-font" id="val-signal">0%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 4: Flight Error Monitoring System -->
+                <section class="gcs-card error-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-triangle-exclamation"></i> FLIGHT ERROR MONITOR</h2>
+                        <span class="card-subtitle">SYSTEM STATUS BITMASK</span>
+                    </div>
+                    <div class="card-content error-content">
+                        <div class="error-display">
+                            <div class="error-digits digital-font" id="error-code-display">0000</div>
+                            <div class="error-indicators">
+                                <div class="indicator-item" id="err-indicator-1">
+                                    <span class="ind-dot green"></span> DESCENT STATE
+                                </div>
+                                <div class="indicator-item" id="err-indicator-2">
+                                    <span class="ind-dot green"></span> GPS STATUS
+                                </div>
+                                <div class="indicator-item" id="err-indicator-3">
+                                    <span class="ind-dot green"></span> PAYLOAD SEP
+                                </div>
+                                <div class="indicator-item" id="err-indicator-4">
+                                    <span class="ind-dot green"></span> CHUTE DEPLOY
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 3: Mission Command Center -->
+                <section class="gcs-card command-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-terminal"></i> COMMAND CENTER</h2>
+                        <span class="card-subtitle">CRITICAL TELECOMMANDS</span>
+                    </div>
+                    <div class="card-content cmd-content">
+                        <div class="cmd-buttons">
+                            <button id="btn-cmd-separation" class="btn-cmd btn-danger-glow" disabled>
+                                <span class="cmd-shortcut">CMD 01</span>
+                                <span class="cmd-title">PAYLOAD SEPARATION</span>
+                                <span class="cmd-desc">Release CanSat from main booster</span>
+                            </button>
+                            <button id="btn-cmd-parachute" class="btn-cmd btn-danger-glow" disabled>
+                                <span class="cmd-shortcut">CMD 02</span>
+                                <span class="cmd-title">DEPLOY EMERGENCY CHUTE</span>
+                                <span class="cmd-desc">Force backup parachute deployment</span>
+                            </button>
+                            <button id="btn-cmd-redundant" class="btn-cmd btn-warning-glow" disabled>
+                                <span class="cmd-shortcut">CMD 03</span>
+                                <span class="cmd-title">ACTIVATE REDUNDANCY</span>
+                                <span class="cmd-desc">Switch to auxiliary flight computer</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Graphs, Map, Attitude, Video, Logs -->
+            <div class="gcs-column-right">
+                <!-- Top Row of Right Column: GPS Tracking & Orientation & Video -->
+                <div class="grid-3col">
+                    <!-- Section 6: GPS Mission Tracking -->
+                    <section class="gcs-card map-card">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-map-location-dot"></i> GPS TRACKING</h2>
+                            <span class="card-subtitle" id="gps-coords-subtitle">COORD: -- , --</span>
+                        </div>
+                        <div class="card-content map-container-wrapper">
+                            <div id="map"></div>
+                        </div>
+                    </section>
+
+                    <!-- Section 7: Orientation and Flight Attitude -->
+                    <section class="gcs-card attitude-card">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-compass-drafting"></i> FLIGHT ATTITUDE</h2>
+                            <span class="card-subtitle">ARTIFICIAL HORIZON</span>
+                        </div>
+                        <div class="card-content attitude-content">
+                            <div class="gyro-wrapper">
+                                <canvas id="attitude-canvas" width="200" height="200"></canvas>
+                            </div>
+                            <div class="attitude-readouts">
+                                <div class="readout-item">
+                                    <span class="lbl">ROLL</span>
+                                    <span class="val digital-font text-white" id="val-roll">0.0°</span>
+                                </div>
+                                <div class="readout-item">
+                                    <span class="lbl">PITCH</span>
+                                    <span class="val digital-font text-white" id="val-pitch">0.0°</span>
+                                </div>
+                                <div class="readout-item">
+                                    <span class="lbl">YAW</span>
+                                    <span class="val digital-font text-white" id="val-yaw">0.0°</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Section 8: Live Video Monitoring -->
+                    <section class="gcs-card video-card">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-video"></i> VIDEO TELEMETRY</h2>
+                            <span class="card-subtitle" id="video-status-text">OFFLINE</span>
+                        </div>
+                        <div class="card-content video-content">
+                            <div class="video-overlay" id="video-overlay">
+                                <div class="video-static" id="video-static"></div>
+                                <div class="overlay-data">
+                                    <div class="overlay-left">
+                                        <div>CAM01 - PAYLOAD BAY</div>
+                                        <div class="digital-font" id="overlay-time">00:00:00</div>
+                                    </div>
+                                    <div class="overlay-right">
+                                        <div class="rec-dot-container">
+                                            <span class="rec-dot" id="rec-dot"></span> <span
+                                                id="overlay-rec-status">STBY</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <video id="cam-video" autoplay playsinline muted class="hidden"></video>
+                            </div>
+                            <div class="video-actions">
+                                <button id="btn-cam-start" class="btn btn-xs btn-success"><i
+                                        class="fa-solid fa-camera"></i> START</button>
+                                <button id="btn-cam-stop" class="btn btn-xs btn-danger" disabled><i
+                                        class="fa-solid fa-video-slash"></i> STOP</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Middle Row of Right Column: Real-Time Charts -->
+                <section class="gcs-card charts-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-chart-line"></i> REAL-TIME GRAPH VISUALIZATION</h2>
+                        <span class="card-subtitle">SENSOR GRAPH TELEMETRY (LAST 50 SAMPLES)</span>
+                    </div>
+                    <div class="card-content charts-grid">
+                        <div class="chart-container">
+                            <canvas id="chart-altitude"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-temp"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-pressure"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-descent"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-battery"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Bottom Row of Right Column: Event Logger & History -->
+                <section class="gcs-card logs-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-list-check"></i> TELEMETRY LOG & EVENT RECORDER</h2>
+                        <span class="card-subtitle">REAL-TIME STATION SYSTEM LOGGER</span>
+                    </div>
+                    <div class="card-content log-content">
+                        <div class="log-viewer" id="log-viewer">
+                            <!-- Logs will be appended here dynamically -->
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="gcs-footer">
+            <span class="footer-team">CANSAT TEAM</span>
+            <span class="footer-dev">OPERATIONS STATION A - CONSOLE 01</span>
+            <span class="footer-clock digital-font" id="footer-time">2026-06-13 17:24:59 UTC</span>
+        </footer>
+    </div>
+
+    <!-- Alert Modal / Confirmation -->
+    <div id="alert-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-triangle-exclamation text-danger"></i> CRITICAL COMMAND CONFIRMATION</h3>
+            </div>
+            <div class="modal-body">
+                <p id="modal-message">Are you sure you want to execute this command?</p>
+            </div>
+            <div class="modal-footer">
+                <button id="modal-btn-cancel" class="btn btn-outline">CANCEL</button>
+                <button id="modal-btn-confirm" class="btn btn-danger">CONFIRM EXECUTION</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom Logic -->
+    <script src="app.js"></script>
+</body>
+
+</html>
